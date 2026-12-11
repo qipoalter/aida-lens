@@ -1,8 +1,7 @@
 # Superteam Earn submission draft — Long Tail: AI Agents with CoinGecko Data
 
-Fill the Earn form fields from this draft. Submit only after final approval,
-from the user's own browser (Cloudflare blocks the Muse browser login).
-Uses 1 of 3 Earn credits. Deadline 16 Dec 2026 06:59 WIB; target 15 Dec night WIB.
+Fill the Earn form fields from this draft. Submitted by the user from their own browser. Uses 1 of 3 Earn credits.
+Deadline 16 Dec 2026 06:59 WIB.
 
 ## Project name
 AIDA Lens — Solana Long-Tail Due-Diligence Agent
@@ -49,6 +48,6 @@ holder distribution, and mint/freeze authority state decide whether a
 long-tail token is exit-able at all. The agent never connects a wallet.
 
 ## Links to fill in before submit
-- GitHub repo (public): TODO — publish only with user approval
+- GitHub repo (public): https://github.com/qipoalter/aida-lens
 - Demo video (≤3 min): https://youtu.be/XAJkZqA74eE (2:13, real UI recording + English voiceover)
 - Screenshots: docs/ui-bonk.svg + docs/ui-fresh.svg (live data, 11 Dec 2026)
