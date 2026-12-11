@@ -1,0 +1,5 @@
+.env
+node_modules/
+
+# Screenshots ship as SVG wrappers (text) for connector push; PNG sources stay local
+docs/*.png

@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIDA Lens — Solana Long-Tail Due-Diligence Agent</title>
+<style>
+  :root { color-scheme: dark; --bg:#070b18; --panel:rgba(20,27,52,.72); --line:rgba(126,226,168,.18);
+          --text:#eef2ff; --muted:#a7b1d6; --green:#4ade80; --yellow:#facc15; --red:#fb7185; }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, system-ui, -apple-system, sans-serif; margin:0; color:var(--text);
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(74,222,128,.20), transparent 60%),
+      radial-gradient(800px 500px at 90% 0%, rgba(56,189,248,.16), transparent 55%),
+      radial-gradient(700px 600px at 50% 115%, rgba(167,139,250,.14), transparent 60%),
+      var(--bg); min-height:100vh; }
+  main { max-width: 880px; margin:0 auto; padding:3rem 1rem 3.5rem; }
+  .badge { display:inline-block; padding:.3rem .7rem; border:1px solid var(--line); border-radius:999px;
+    color:var(--green); font-size:.8rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    background:rgba(74,222,128,.08); }
+  h1 { font-size:clamp(2.6rem,7vw,4.2rem); line-height:1.02; margin:.7rem 0 .6rem; letter-spacing:-.035em; }
+  h1 .lens { background:linear-gradient(92deg,#4ade80,#38bdf8 60%,#a78bfa);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .tag { color:var(--muted); font-size:1.08rem; line-height:1.6; margin:0 0 1.2rem; max-width:44rem; }
+  .chips { display:flex; gap:.5rem; flex-wrap:wrap; margin:0 0 1.6rem; }
+  .chip { padding:.42rem .8rem; border-radius:999px; background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.10); color:#cfd8ff; font-size:.88rem; }
+  form { display:flex; gap:.6rem; flex-wrap:wrap; padding:1rem; border-radius:18px;
+    background:var(--panel); border:1px solid var(--line); backdrop-filter:blur(14px);
+    box-shadow:0 24px 60px rgba(0,0,0,.35); }
+  input { flex:1 1 300px; padding:.85rem 1rem; font-size:1rem; border-radius:12px;
+    border:1px solid rgba(255,255,255,.14); background:rgba(7,11,24,.65); color:inherit; outline:none; }
+  input:focus { border-color:var(--green); box-shadow:0 0 0 3px rgba(74,222,128,.18); }
+  button { padding:.85rem 1.15rem; font-size:1rem; border-radius:12px; border:0; cursor:pointer;
+    background:linear-gradient(92deg,#4ade80,#22c55e); color:#04120a; font-weight:750;
+    transition:transform .15s ease, filter .15s ease; }
+  button:hover { transform:translateY(-1px); filter:brightness(1.07); }
+  button.secondary { background:rgba(255,255,255,.06); color:var(--text);
+    border:1px solid rgba(255,255,255,.14); font-weight:600; }
+  #status { color:var(--muted); min-height:1.4em; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:18px;
+    padding:1.4rem; margin-top:1rem; backdrop-filter:blur(14px);
+    box-shadow:0 24px 60px rgba(0,0,0,.30); animation:rise .35s ease both; }
+  @keyframes rise { from { opacity:0; transform:translateY(8px);} to { opacity:1; transform:none;} }
+  .verdict { font-weight:850; font-size:1.9rem; margin:0; letter-spacing:-.02em; }
+  .GREEN { color:var(--green); } .YELLOW { color:var(--yellow); } .RED { color:var(--red); }
+  .gauge { height:12px; border-radius:999px; margin:.9rem 0 .3rem; overflow:hidden;
+    background:linear-gradient(90deg, rgba(74,222,128,.35), rgba(250,204,21,.35), rgba(251,113,133,.40)); }
+  .gauge > div { height:100%; border-radius:999px; background:currentColor; transition:width .6s ease; }
+  .meta { color:var(--muted); font-size:.92rem; word-break:break-all; line-height:1.55; }
+  table { width:100%; border-collapse:collapse; margin:1rem 0; font-size:.95rem; }
+  th, td { text-align:left; padding:.5rem .55rem; border-bottom:1px solid rgba(255,255,255,.08); vertical-align:top; }
+  th { color:var(--muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.07em; }
+  tr:hover td { background:rgba(255,255,255,.03); }
+  td.pts { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:750; }
+  pre { background:rgba(7,11,24,.75); border:1px solid rgba(255,255,255,.10); border-radius:12px;
+    padding:1rem; overflow-x:auto; white-space:pre-wrap; font-size:.88rem; line-height:1.55; }
+  .fresh button { display:block; width:100%; text-align:left; margin:.45rem 0; font-weight:550; }
+  footer { color:#7c86ab; font-size:.87rem; margin-top:2.2rem; line-height:1.6; }
+  .plain { font-size:1.05rem; line-height:1.6; margin:.4rem 0 0; }
+  .scale { display:flex; justify-content:space-between; color:var(--muted); font-size:.8rem; margin-bottom:1rem; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.7rem; margin:1rem 0; }
+  .stat { background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.09);
+    border-radius:14px; padding:.85rem .95rem; }
+  .stat .k { color:var(--muted); font-size:.78rem; text-transform:uppercase; letter-spacing:.07em; }
+  .stat .v { font-size:1.25rem; font-weight:800; margin-top:.2rem; font-variant-numeric:tabular-nums; }
+  .stat .h { color:var(--muted); font-size:.84rem; margin-top:.15rem; line-height:1.4; }
+  .pill { display:inline-block; min-width:2.6rem; text-align:center; padding:.18rem .5rem;
+    border-radius:999px; font-weight:800; font-size:.88rem; }
+  .pill.ok { background:rgba(74,222,128,.14); color:var(--green); }
+  .pill.warn { background:rgba(250,204,21,.14); color:var(--yellow); }
+  .pill.bad { background:rgba(251,113,133,.16); color:var(--red); }
+  .why { background:rgba(56,189,248,.08); border:1px solid rgba(56,189,248,.22);
+    border-radius:14px; padding:1rem 1.1rem; margin:1rem 0; }
+  .why h3 { margin:0 0 .5rem; font-size:1rem; }
+  .why li { line-height:1.6; }
+  details { margin:1rem 0; } summary { cursor:pointer; color:var(--muted); font-weight:650; padding:.4rem 0; }
+  .chart { margin:1rem 0; } .chart svg { width:100%; height:140px; display:block; }
+  .chart .cap { color:var(--muted); font-size:.85rem; margin-top:.35rem; }
+  .holders { background:rgba(167,139,250,.08); border:1px solid rgba(167,139,250,.25);
+    border-radius:14px; padding:1rem 1.1rem; margin:1rem 0; }
+  .holders h3 { margin:0 0 .5rem; font-size:1rem; } .holders li { line-height:1.6; }
+  #out.compare-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; align-items:start; }
+  @media (max-width:760px){ #out.compare-grid { grid-template-columns:1fr; } }
+  .portfolio { margin-top:1rem; padding:1rem; border-radius:18px; background:var(--panel);
+    border:1px solid var(--line); backdrop-filter:blur(14px); }
+  .portfolio h2 { margin:0 0 .4rem; font-size:1.15rem; }
+  .portfolio p { color:var(--muted); margin:0 0 .8rem; line-height:1.55; }
+  textarea { width:100%; min-height:86px; padding:.85rem 1rem; border-radius:12px; resize:vertical;
+    border:1px solid rgba(255,255,255,.14); background:rgba(7,11,24,.65); color:inherit; font:inherit; }
+  .langbar { display:flex; justify-content:flex-end; margin-bottom:.6rem; }
+  .langbar button { padding:.4rem .9rem; font-size:.9rem; }
+  .examples { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.8rem; align-items:center; }
+  .examples span { color:var(--muted); font-size:.9rem; }
+  .examples button { padding:.45rem .9rem; font-size:.92rem; }
+  @media (max-width:560px){ .verdict{font-size:1.5rem} form{padding:.8rem} }
+</style>
+</head>
+<body>
+<main>
+  <div class="langbar"><button type="button" class="secondary" id="langBtn">Bahasa Indonesia</button></div>
+  <span class="badge" data-i18n="badge">Solana · CoinGecko live data</span>
+  <h1>AIDA <span class="lens">Lens</span></h1>
+  <p class="tag" data-i18n="tag">Paste a Solana token address or ticker. Get a sourced risk memo in seconds —
+  every number traceable to the CoinGecko API, nothing invented.
+  Read-only: no wallet, no funds, no trading.</p>
+  <div class="chips">
+    <span class="chip">Anti-clone resolution</span><span class="chip">Why did it move?</span>
+    <span class="chip">Watchlist alerts</span><span class="chip">Scout ranking</span>
+    <span class="chip">Calibrated on 20 live tokens</span>
+  </div>
+  <form id="f">
+    <input id="q" aria-label="Token address or ticker" placeholder="Solana token address or ticker, e.g. BONK" required autocomplete="off">
+    <input id="q2" aria-label="Compare with token" placeholder="Compare with (optional), e.g. JUP" autocomplete="off">
+    <button id="go" data-i18n="analyze">Analyze</button>
+    <button type="button" class="secondary" id="freshBtn" data-i18n="scout">Scout newest pools</button>
+    <button type="button" class="secondary" id="watchBtn" data-i18n="watch">Check watchlist</button>
+    <button type="button" class="secondary" id="digestBtn">Scout digest (.md)</button>
+  </form>
+  <div class="examples"><span>Try:</span>
+    <button type="button" class="secondary ex" data-q="BONK">BONK — established</button>
+    <button type="button" class="secondary ex" data-q="WIF">WIF — established</button>
+    <button type="button" class="secondary" id="exFresh">A fresh token from Scout</button>
+  </div>
+  <section class="portfolio">
+    <h2 data-i18n="pfTitle">Portfolio scan</h2>
+    <p data-i18n="pfDesc">Paste up to 10 token addresses or tickers, one per line. Get every verdict at once, riskiest first.</p>
+    <textarea id="pfInput" aria-label="Portfolio tokens" placeholder="BONK&#10;WIF&#10;DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"></textarea>
+    <p style="margin:.8rem 0 0"><button type="button" id="pfBtn" data-i18n="pfBtn">Scan portfolio</button></p>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="out"></div>
+  <footer>Data provided by CoinGecko. Deterministic scoring — every factor shows its raw
+  value and threshold. Due-diligence aid only, not financial advice.</footer>
+</main>
+<script>
+const f = document.getElementById('f'), q = document.getElementById('q'), q2 = document.getElementById('q2');
+const status = document.getElementById('status'), out = document.getElementById('out');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtVal = (v) => typeof v === 'number'
+  ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : esc(v ?? 'unknown');
+
+const PLAIN = {
+  GREEN: 'Measured risk is low. That is not a buy signal — it only means the traps we can measure are absent.',
+  YELLOW: 'Mixed signals. Some risk factors need a manual check before you touch this token.',
+  RED: 'High measured risk. Treat this as a trap until proven otherwise.',
+};
+const money = (v) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 'n/a';
+  if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n / 1e3).toFixed(1) + 'k';
+  return '$' + n.toFixed(2);
+};
+const pillClass = (pts) => pts === 0 ? 'ok' : pts <= 10 ? 'warn' : 'bad';
+
+function renderResult(d) {
+  const v = d.scoreResult.verdict;
+  const t = d.token?.attributes || {}, i = d.info?.attributes || {}, pool = d.topPool?.attributes || {};
+  const ageDays = pool.pool_created_at
+    ? Math.max(0, Math.floor((Date.now() - Date.parse(pool.pool_created_at)) / 86400000)) : null;
+  const stat = (k, val, hint) =>
+    '<div class="stat"><div class="k">' + k + '</div><div class="v">' + esc(val) +
+    '</div><div class="h">' + esc(hint) + '</div></div>';
+  const stats =
+    stat('Liquidity', money(t.total_reserve_in_usd ?? pool.reserve_in_usd), 'Money you could actually exit into') +
+    stat('Holders', i.holders?.count?.toLocaleString('en-US') ?? 'n/a', 'Wallets holding this token') +
+    stat('Top-10 share', i.holders?.distribution_percentage?.top_10 != null
+      ? Number(i.holders.distribution_percentage.top_10).toFixed(1) + '%' : 'n/a',
+      'Supply controlled by 10 wallets') +
+    stat('GT Score', i.gt_score != null ? Number(i.gt_score).toFixed(0) + '/100' : 'n/a',
+      'CoinGecko safety score') +
+    stat('Pool age', ageDays === null ? 'n/a' : ageDays + ' days', 'Older pools survived longer');
+  const rows = d.scoreResult.factors.map((x) =>
+    '<tr><td>' + esc(x.name) + '</td><td>' + fmtVal(x.value) + '</td>' +
+    '<td>' + esc(x.note) + '</td><td class="pts"><span class="pill ' + pillClass(x.points) +
+    '">+' + x.points + '</span></td></tr>').join('');
+  const why = (d.moveLines || []).length
+    ? '<div class="why"><h3>Why did it move? (last 24h)</h3><ul>' +
+      d.moveLines.map((l) => '<li>' + esc(l) + '</li>').join('') + '</ul></div>' : '';
+  let chartHtml = '';
+  if (Array.isArray(d.chart) && d.chart.length > 1) {
+    const closes = d.chart.map((c) => c.close);
+    const min = Math.min(...closes), max = Math.max(...closes), span = (max - min) || 1;
+    const pts = closes.map((c, idx) =>
+      (idx / (closes.length - 1) * 100).toFixed(2) + ',' + (36 - (c - min) / span * 32).toFixed(2)).join(' ');
+    const up = closes[closes.length - 1] >= closes[0];
+    const col = up ? '#4ade80' : '#fb7185';
+    chartHtml = '<div class="chart"><svg viewBox="0 0 100 40" preserveAspectRatio="none">' +
+      '<polygon points="0,40 ' + pts + ' 100,40" fill="' + col + '" opacity="0.14"/>' +
+      '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="0.8"/></svg>' +
+      '<div class="cap">Price, last ' + closes.length + ' hours (deepest pool, CoinGecko OHLCV) · ' +
+      (up ? '▲' : '▼') + ' ' + Math.abs((closes[closes.length-1]/closes[0]-1)*100).toFixed(1) + '% over the window</div></div>';
+  }
+  const holdersHtml = d.holderInsight?.lines?.length
+    ? '<div class="holders"><h3>Who holds this token?</h3><ul>' +
+      d.holderInsight.lines.map((l) => '<li>' + esc(l) + '</li>').join('') + '</ul></div>' : '';
+  const section = document.createElement('div');
+  section.innerHTML =
+    '<section class="card">' +
+    '<p class="verdict ' + v + '">' + v + ' — risk score ' + d.scoreResult.score + '/100</p>' +
+    '<p class="plain">' + (typeof LANG !== 'undefined' && LANG === 'id' ? PLAIN_ID[v] : PLAIN[v]) + '</p>' +
+    '<div class="gauge ' + v + '" role="meter" aria-label="Risk score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + d.scoreResult.score + '"><div style="width:' + Math.max(2, d.scoreResult.score) + '%"></div></div>' +
+    '<div class="scale"><span>0 · low measured risk</span><span>55 · caution</span><span>100 · trap territory</span></div>' +
+    '<p class="meta">' + esc(i.name || '') + ' (' + esc(i.symbol || '') + ') · ' + esc(d.address) +
+    '<br>Fetched ' + esc(d.fetchedAt) + ' · Data provided by CoinGecko</p>' +
+    '<div class="stats">' + stats + '</div>' + chartHtml + why + holdersHtml +
+    '<table><thead><tr><th>Risk factor</th><th>Raw value</th><th>What it means</th><th style="text-align:right">Points</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table>' +
+    '<details><summary>Full memo (Markdown)</summary><pre></pre></details>' +
+    '<button class="dl">Download memo (.md)</button> ' +
+    '<button class="secondary watch">+ Watchlist</button> ' +
+    '<button class="secondary share">Share card (.png)</button></section>';
+  section.querySelector('pre').textContent = d.memo;
+  section.querySelector('.watch').onclick = () => {
+    let wl = {}; try { wl = JSON.parse(localStorage.getItem('aida-watchlist') || '{}'); } catch { /* reset below */ }
+    wl[d.address] = d.snapshot;
+    localStorage.setItem('aida-watchlist', JSON.stringify(wl));
+    status.textContent = 'Watching ' + (d.snapshot.symbol || d.address) + ' — baseline score ' + d.snapshot.score + ' saved.';
+  };
+  section.querySelector('.dl').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([d.memo], { type: 'text/markdown' }));
+    a.download = 'aida-lens-memo.md'; a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  section.querySelector('.share').onclick = () => {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 630;
+    const x = c.getContext('2d');
+    const grad = x.createLinearGradient(0, 0, 1200, 630);
+    grad.addColorStop(0, '#0a1226'); grad.addColorStop(1, '#070b18');
+    x.fillStyle = grad; x.fillRect(0, 0, 1200, 630);
+    const col = v === 'GREEN' ? '#4ade80' : v === 'YELLOW' ? '#facc15' : '#fb7185';
+    x.fillStyle = '#a7b1d6'; x.font = '700 30px system-ui';
+    x.fillText('AIDA LENS · SOLANA DUE DILIGENCE', 64, 84);
+    x.fillStyle = '#eef2ff'; x.font = '800 76px system-ui';
+    x.fillText((i.symbol || 'Token') + ' — ' + v, 64, 190);
+    x.fillStyle = col; x.font = '850 120px system-ui';
+    x.fillText(d.scoreResult.score + '/100', 64, 330);
+    x.fillStyle = '#a7b1d6'; x.font = '400 34px system-ui';
+    const plain = PLAIN[v].length > 78 ? PLAIN[v].slice(0, 78) + '…' : PLAIN[v];
+    x.fillText(plain, 64, 410);
+    x.font = '600 36px system-ui'; x.fillStyle = '#eef2ff';
+    x.fillText('Liquidity ' + money(t.total_reserve_in_usd ?? pool.reserve_in_usd) +
+      '   Holders ' + (i.holders?.count?.toLocaleString('en-US') ?? 'n/a') +
+      '   GT ' + (i.gt_score != null ? Number(i.gt_score).toFixed(0) : 'n/a'), 64, 500);
+    x.fillStyle = '#7c86ab'; x.font = '400 28px system-ui';
+    x.fillText('Data provided by CoinGecko · ' + d.fetchedAt.slice(0, 10) +
+      ' · Not financial advice', 64, 565);
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = 'aida-lens-' + (i.symbol || 'token').toLowerCase() + '-card.png'; a.click();
+  };
+  out.appendChild(section);
+}
+
+async function analyze(query) {
+  status.textContent = 'Fetching CoinGecko onchain data…';
+  out.className = ''; out.innerHTML = '';
+  const r = await fetch('/api/analyze?q=' + encodeURIComponent(query));
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || r.status);
+  status.textContent = '';
+  renderResult(d);
+}
+
+async function compare(a, b) {
+  status.textContent = 'Fetching both tokens from CoinGecko…';
+  out.innerHTML = '';
+  const r = await fetch('/api/compare?a=' + encodeURIComponent(a) + '&b=' + encodeURIComponent(b));
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || r.status);
+  out.className = 'compare-grid';
+  status.textContent = 'Side-by-side — lower score is safer:';
+  renderResult(d.left);
+  renderResult(d.right);
+}
+
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    if (q2.value.trim()) await compare(q.value.trim(), q2.value.trim());
+    else await analyze(q.value.trim());
+  }
+  catch (err) { status.textContent = 'Error: ' + err.message; }
+});
+
+document.getElementById('freshBtn').addEventListener('click', async () => {
+  status.textContent = 'Fetching newest Solana pools from CoinGecko…';
+  out.innerHTML = '';
+  try {
+    const r = await fetch('/api/scout');
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    status.textContent = 'Scout ranking, safest first — click one for the full memo:';
+    const box = document.createElement('section');
+    box.className = 'card fresh';
+    for (const p of d.pools) {
+      const b = document.createElement('button');
+      b.className = 'secondary';
+      b.textContent = 'Scout risk ' + p.score + '/100 · ' + (p.name || 'pool') +
+        ' · ' + (p.reasons || []).join(' · ');
+      b.onclick = () => { q.value = p.tokenAddress || ''; analyze(p.tokenAddress).catch(
+        (err) => { status.textContent = 'Error: ' + err.message; }); };
+      box.appendChild(b);
+    }
+    out.appendChild(box);
+  } catch (err) { status.textContent = 'Error: ' + err.message; }
+});
+document.getElementById('digestBtn').addEventListener('click', async () => {
+  status.textContent = 'Building scout digest from newest Solana pools…';
+  try {
+    const r = await fetch('/api/digest');
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    out.innerHTML = '';
+    const box = document.createElement('section');
+    box.className = 'card';
+    box.innerHTML = '<pre></pre><button id="dlDigest">Download digest (.md)</button>';
+    box.querySelector('pre').textContent = d.digest;
+    out.appendChild(box);
+    document.getElementById('dlDigest').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([d.digest], { type: 'text/markdown' }));
+      a.download = 'aida-lens-scout-digest.md'; a.click();
+      URL.revokeObjectURL(a.href);
+    };
+    status.textContent = 'Digest ready — ' + d.pools.length + ' fresh pools ranked safest-first.';
+  } catch (err) { status.textContent = 'Error: ' + err.message; }
+});
+
+document.getElementById('watchBtn').addEventListener('click', async () => {
+  let wl = {};
+  try { wl = JSON.parse(localStorage.getItem('aida-watchlist') || '{}'); }
+  catch { localStorage.removeItem('aida-watchlist'); }
+  const entries = Object.values(wl);
+  if (!entries.length) { status.textContent = 'Watchlist is empty — analyze a token and click + Watchlist.'; return; }
+  status.textContent = 'Re-checking ' + entries.length + ' watched token(s)…';
+  out.innerHTML = '';
+  for (const prev of entries) {
+    try {
+      const r = await fetch('/api/watch', { method: 'POST',
+        headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prev }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || r.status);
+      const cur = d.snapshot;
+      const alerts = d.alerts;
+      const box = document.createElement('section');
+      box.className = 'card';
+      box.innerHTML = '<p class="verdict ' + cur.verdict + '">' + esc(cur.symbol || cur.address) +
+        ' — ' + cur.verdict + ' ' + cur.score + '/100</p><p class="meta">' +
+        (alerts.length ? '⚠ ' + alerts.map(esc).join('<br>⚠ ') : 'No material change since ' + esc(prev.fetchedAt)) + '</p>';
+      out.appendChild(box);
+      wl[cur.address] = cur;
+    } catch (err) { status.textContent = 'Error: ' + err.message; }
+  }
+  localStorage.setItem('aida-watchlist', JSON.stringify(wl));
+  status.textContent = 'Watchlist check complete — baselines updated.';
+});
+document.querySelectorAll('.ex').forEach((b) => b.addEventListener('click', () => {
+  q.value = b.dataset.q; q2.value = '';
+  analyze(b.dataset.q).catch((err) => { status.textContent = 'Error: ' + err.message; });
+}));
+document.getElementById('exFresh').addEventListener('click', () =>
+  document.getElementById('freshBtn').click());
+const I18N = {
+  en: { badge:'Solana · CoinGecko live data',
+    tag:'Paste a Solana token address or ticker. Get a sourced risk memo in seconds — every number traceable to the CoinGecko API, nothing invented. Read-only: no wallet, no funds, no trading.',
+    analyze:'Analyze', scout:'Scout newest pools', watch:'Check watchlist',
+    pfTitle:'Portfolio scan', pfDesc:'Paste up to 10 token addresses or tickers, one per line. Get every verdict at once, riskiest first.',
+    pfBtn:'Scan portfolio', langBtn:'Bahasa Indonesia' },
+  id: { badge:'Solana · Data live CoinGecko',
+    tag:'Tempel alamat token atau ticker Solana. Dapatkan memo risiko bersumber dalam hitungan detik — setiap angka terlacak ke API CoinGecko, tidak ada yang dikarang. Read-only: tanpa wallet, tanpa dana, tanpa trading.',
+    analyze:'Analisis', scout:'Scout pool terbaru', watch:'Cek watchlist',
+    pfTitle:'Scan portofolio', pfDesc:'Tempel sampai 10 alamat token atau ticker, satu per baris. Semua verdict sekaligus, paling berisiko dulu.',
+    pfBtn:'Scan portofolio', langBtn:'English' },
+};
+const PLAIN_ID = {
+  GREEN:'Risiko terukur rendah. Bukan sinyal beli — jebakan yang bisa kami ukur tidak ditemukan.',
+  YELLOW:'Sinyal campuran. Beberapa faktor risiko perlu dicek manual sebelum menyentuh token ini.',
+  RED:'Risiko terukur tinggi. Anggap ini jebakan sampai terbukti sebaliknya.',
+};
+let LANG = localStorage.getItem('aida-lang') || 'en';
+function applyLang() {
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const k = el.dataset.i18n; if (I18N[LANG][k]) el.textContent = I18N[LANG][k];
+  });
+  document.getElementById('langBtn').textContent = I18N[LANG].langBtn;
+  document.documentElement.lang = LANG;
+}
+document.getElementById('langBtn').addEventListener('click', () => {
+  LANG = LANG === 'en' ? 'id' : 'en';
+  localStorage.setItem('aida-lang', LANG); applyLang();
+});
+applyLang();
+
+document.getElementById('pfBtn').addEventListener('click', async () => {
+  const tokens = document.getElementById('pfInput').value.split(/\s+/).map((t) => t.trim()).filter(Boolean);
+  if (!tokens.length) { status.textContent = LANG === 'id' ? 'Isi minimal satu token dulu.' : 'Add at least one token first.'; return; }
+  status.textContent = (LANG === 'id' ? 'Memindai ' : 'Scanning ') + Math.min(tokens.length, 10) + ' token…';
+  out.className = ''; out.innerHTML = '';
+  try {
+    const r = await fetch('/api/portfolio', { method:'POST',
+      headers:{ 'content-type':'application/json' }, body: JSON.stringify({ tokens }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    const box = document.createElement('section'); box.className = 'card';
+    const rows = d.results.map((x) => x.error
+      ? '<tr><td>' + esc(x.query) + '</td><td colspan="4">' + esc(x.error) + '</td></tr>'
+      : '<tr><td><a href="#" data-addr="' + esc(x.address) + '" style="color:inherit">' + esc(x.symbol || x.query) + '</a></td>' +
+        '<td class="' + x.verdict + '" style="font-weight:800">' + x.verdict + '</td>' +
+        '<td>' + x.score + '/100</td><td>' + money(x.liquidityUsd) + '</td>' +
+        '<td>' + (x.top10Share != null ? Number(x.top10Share).toFixed(1) + '%' : 'n/a') + '</td></tr>').join('');
+    box.innerHTML = '<p class="verdict" style="font-size:1.4rem">' +
+      (LANG === 'id' ? 'Hasil scan portofolio' : 'Portfolio scan') + '</p>' +
+      '<p class="meta">GREEN ' + d.counts.GREEN + ' · YELLOW ' + d.counts.YELLOW + ' · RED ' + d.counts.RED +
+      (d.counts.error ? ' · error ' + d.counts.error : '') + ' · ' + esc(d.fetchedAt) + '</p>' +
+      '<table><thead><tr><th>Token</th><th>Verdict</th><th>Score</th><th>Liquidity</th><th>Top-10</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table>';
+    box.querySelectorAll('a[data-addr]').forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault(); q.value = a.dataset.addr;
+      analyze(a.dataset.addr).catch((err) => { status.textContent = 'Error: ' + err.message; });
+    }));
+    out.appendChild(box);
+    status.textContent = LANG === 'id' ? 'Scan selesai — klik token untuk memo lengkap.' : 'Scan complete — click a token for the full memo.';
+  } catch (err) { status.textContent = 'Error: ' + err.message; }
+});
+</script>
+</body>
+</html>

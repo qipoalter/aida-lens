@@ -1,0 +1,16 @@
+{
+  "description": "Solana long-tail due-diligence agent powered by the CoinGecko onchain API",
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "aida-lens",
+  "private": true,
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "test": "node --test"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": "Qipo Tech"
+}
